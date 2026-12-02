@@ -33,3 +33,23 @@ directory-based selections.
 
 Run `gh api user --jq .login` inside a repository to show the selected account.
 Run `gh auth status` to inspect the stored accounts and global active account.
+
+## FR Developer Agent
+
+`bin/fr-developer-gh` uses the Fleet Robotics installation of the FR Developer Agent GitHub App.
+It caches the installation token in a private directory and renews it before it expires.
+The wrapper uses a separate GitHub CLI config directory for each device's cache.
+
+Store the full app PEM private key in the password or notes of this Bitwarden item.
+
+```text
+fr-agent-github-app-private-key
+```
+
+Keep `rbw` unlocked for the service account if you use Bitwarden.
+For unattended use, you can save the key in `~/.config/fr-agents/fr-developer-agent.pem`.
+Set the file mode to `0600`. To use another location, set `FR_DEVELOPER_AGENT_KEY_FILE`.
+
+In the FR Agents config, set `agent.github_app` to `fr-developer-agent`.
+Set `agent.gh` to the absolute path of `bin/fr-developer-gh`.
+Run the FR Agents setup check to verify the installation and repository access.

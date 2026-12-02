@@ -1,0 +1,21 @@
+#!/bin/sh
+
+[ "$#" -eq 4 ] && [ -n "${TMUX_PANE:-}" ] && [ -n "${TMUX:-}" ] || exit 0
+window_name=$1
+pr_label=$2
+prompt_prefix=$3
+payload=$4
+
+printf '%s\n' "$payload" | jq -e --arg prefix "$prompt_prefix" '
+    .type == "agent-turn-complete" and
+    any(."input-messages"[]?; startswith($prefix))
+' >/dev/null 2>&1 || exit 0
+
+current_name=$(tmux display-message -p -t "$TMUX_PANE" '#{window_name}' 2>/dev/null) || exit 0
+[ "$current_name" = "$window_name [reviewing]" ] || exit 0
+tmux rename-window -t "$TMUX_PANE" "$window_name [done]" || exit 1
+
+session=$(tmux display-message -p -t "$TMUX_PANE" '#{session_id}') || exit 1
+tmux list-clients -t "$session" -F '#{client_name}' | while IFS= read -r client; do
+    tmux display-message -c "$client" -t "$TMUX_PANE" -d 6000 "$pr_label review finished. Open its Codex window for the result."
+done

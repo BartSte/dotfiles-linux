@@ -6,6 +6,7 @@
 - Keep responses and documentation concise and direct by default.
 - Add more detail only when the user explicitly requests it or correctness requires it.
 - Preserve the context that the intended reader needs to understand the text.
+- Put commands I need to run and text I need to paste in their own fenced code blocks. Use `text` for plain text. Keep explanations outside the blocks.
 - Do not add filler or sugar-coating.
 - Critically evaluate user suggestions. Do not agree by default.
 - If a suggestion is incorrect or inferior, explain why and propose a better option.
@@ -37,6 +38,8 @@
 ## Codex skills
 
 - Store user-owned general-purpose Codex skills in `/home/barts/dotfiles-linux/codex/skills/<skill-name>` as the canonical source.
-- After you add or change a skill, run `/home/barts/dotfiles-linux/codex/main` to install the per-skill symlink.
+- Use the Fleet Robotics skill when it has the same name as a personal skill.
+- If the Fleet Robotics skill is unavailable, use the personal skill from the dotfiles directory.
+- After you add or change a skill, run `/home/barts/dotfiles-linux/codex/main` to refresh the personal skill symlinks.
 - Do not create standalone copies under `~/.codex/skills`.
 - Keep project-specific, plugin-managed, and Codex-managed system skills in their existing locations.

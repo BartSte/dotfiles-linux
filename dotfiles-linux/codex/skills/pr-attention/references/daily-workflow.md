@@ -26,7 +26,7 @@ Authored PRs that await others stay in the overview, available with `a`.
 | `o` | Open the PR in Octo for inspection, comments, or a manual review. |
 | `D` | Show the code comparison from the last local assessment or submitted review. |
 | `w` | Open the PR through `tsp-pr`, with the selected head as an explicit requirement. |
-| `R` | Review the PR and your pending comments with Codex. Approve the exact draft before GitHub writes. |
+| `R` | Review the PR with Codex and add findings to a pending review automatically. |
 | `F` | Rebase your PR and resolve conflicts with Codex. Finish with committed changes; approve or run the force push yourself. |
 | `b` | Open the PR in the browser for media or other context. |
 | `d` | Mark the displayed snapshot as checked locally. |
@@ -41,14 +41,14 @@ For an approval-only decision, inspect the relevant context and use Octo's norma
 The queue does not submit an approval automatically.
 After finishing the assessment, mark the snapshot checked with `d`.
 
-Press `R` to start an interactive Codex review in a separate tmux window.
+Press `R` to start an unattended Codex review in a separate tmux window.
 The shortcut prepares the selected PR worktree and starts Codex there with the PR URL and expected head.
-It uses `pr-post` directly. It does not collect another queue or switch to author-feedback work.
-Codex reviews the code and critically assesses your existing pending review body and comments.
-It proposes exact changes to stale, duplicate, or incorrect comments and preserves them until you approve those changes.
-The complete draft includes every existing pending comment that submission will publish.
-You can select findings, request edits, and choose submission or a pending review.
-GitHub writes require your approval. If Codex cannot retrieve all pending comments, it must leave the review unsubmitted.
+Pressing `R` authorizes Codex to add new findings to your pending review for that PR.
+Codex uses the `pr-post` procedure with **Keep pending** and skips draft approval.
+Codex preserves your existing comments and reports any that need attention.
+Codex adds actionable findings inline on valid lines in the current PR diff.
+If a finding has no valid diff anchor, Codex can add it to the pending review body if it can preserve existing text.
+Codex verifies that the review remains pending and reports any findings it could not add.
 
 Press `F` for conflicts in your own open PR.
 Codex starts in a separate tmux window and rebases the PR onto the current base branch.
@@ -65,7 +65,9 @@ If tests fail or a decision blocks progress, Codex must report the blocker inste
 Both actions require Neovim inside tmux and the `codex` executable.
 The queue stays open in its original window. Codex opens in the same tmux session.
 Each PR gets a window named `codex-<owner>-<repo>-<number>`.
-The initial prompt starts the interactive task automatically. You can reply and approve actions in that window.
+The initial prompt starts the task automatically. You can follow progress and reply in that window.
+When a review starts, Neovim shows its PR number and tmux labels the window `[reviewing]`.
+When the review turn ends, tmux shows a message and labels the window `[done]`. Open that window for the result.
 A repeated shortcut returns to the existing Codex window for that PR instead of starting another task.
 This also works after a Neovim restart and preserves the conversation and local worktree changes.
 After Codex exits or its window closes, a shortcut prepares a new session through the usual worktree checks.
