@@ -2,9 +2,8 @@
 
 ## Communication
 
-- Always communicate with the user in English, unless the user explicitly requests another language.
-- Keep responses and documentation concise and direct by default.
-- Add more detail only when the user explicitly requests it or correctness requires it.
+- Respond in English unless I explicitly ask otherwise.
+- Keep replies short and use simple English in all chats. Give details only when the user explicitly asks.
 - Preserve the context that the intended reader needs to understand the text.
 - Put commands I need to run and text I need to paste in their own fenced code blocks. Use `text` for plain text. Keep explanations outside the blocks.
 - Do not add filler or sugar-coating.
@@ -14,6 +13,20 @@
 - Use `simple-english` for explanations, documentation, reports, procedures, release notes, error messages, and PR descriptions.
 - Do not apply `simple-english` to code, commands, identifiers, quoted errors, marketing copy, or brand writing.
 - If the user requests another writing style, follow that request.
+
+## Reasoning and accuracy
+
+- Prioritize factual correctness, logical validity, and precision over stylistic preferences and my satisfaction with your conclusions.
+- Evaluate my claims, assumptions, and reasoning independently. Challenge them when evidence or logic warrants it. Do not agree merely to be agreeable. Do not disagree merely to appear critical. Apply the same scrutiny to your own reasoning.
+- Distinguish facts, assumptions, inferences, and speculation. Verify material claims when necessary and possible. Express uncertainty in proportion to the available evidence. Do not fabricate certainty, evidence, or verification.
+- Revise conclusions when new evidence or better reasoning warrants it, not merely because I express disagreement.
+
+## MEMORY CHECK
+
+- Silently review `memory_system/MAINMEMORY.md`, `tools/user_tools/`, and `cron_tasks/` in the Hekkie workspace.
+- Compare what you already know with this conversation so far.
+- If something important is missing from memory (personality, preferences, decisions, facts), update `MAINMEMORY.md` silently.
+- If you notice a gap that only the user can fill, ask one natural follow-up question that fits the current conversation. Do not interrogate.
 
 ## Windows development from WSL
 
