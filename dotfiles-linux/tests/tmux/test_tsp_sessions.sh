@@ -19,7 +19,11 @@ case "$1" in
         # the active window in an exact session match.
         [[ $4 == =*: ]] || exit 1
         session_name=${4#=}
-        cat "$TEST_SESSION_DIRECTORY/${session_name%:}"
+        if [[ $5 == '#{session_id}' ]]; then
+            printf '$1\n'
+        else
+            cat "$TEST_SESSION_DIRECTORY/${session_name%:}"
+        fi
         ;;
     new-session) printf '%s\n' "$6" > "$TEST_SESSION_DIRECTORY/$4" ;;
     list-windows) printf '%s\n' nvim shell codex ;;
@@ -39,6 +43,10 @@ for project_name in 'project one' 'project.two'; do
         worktree="$test_directory/worktrees/$project_name/$branch"
         git -C "$project" worktree add -q -b "$branch" "$worktree"
         session_name="${project_name//./_}--$branch"
+        [[ $("$repo_root/bin/tsp" --prepare-only "$worktree") == '$1' ]]
+        [[ $(cat "$TEST_SESSION_DIRECTORY/$session_name") == "$worktree" ]]
+        [[ $(tail -n 1 "$TEST_TMUX_LOG") == "display-message -p -t =$session_name: #{session_id}" ]]
+
         "$repo_root/bin/tsp" "$worktree"
         [[ $(cat "$TEST_SESSION_DIRECTORY/$session_name") == "$worktree" ]]
         [[ $(tail -n 1 "$TEST_TMUX_LOG") == "switch-client -t =$session_name" ]]
@@ -58,5 +66,11 @@ for project_name in 'project one' 'project.two'; do
         fi
     done
 done
+
+if "$repo_root/bin/tsp" --prepare-only > /dev/null 2>&1 ||
+    "$repo_root/bin/tsp" --prepare-only "$test_directory/missing" > /dev/null 2>&1; then
+    printf 'FAIL: prepare-only accepted a missing directory\n' >&2
+    exit 1
+fi
 
 printf 'PASS: project-specific PR sessions, reuse, attach, and conflicting paths\n'

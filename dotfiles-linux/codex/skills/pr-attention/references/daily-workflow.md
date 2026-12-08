@@ -1,7 +1,7 @@
 # Daily terminal workflow
 
 Use Bart's existing Neovim, Octo, tmux, and worktree tools for the daily pass.
-The queue records review checkpoints. Codex reviews PRs and resolves conflicts in separate interactive tmux windows.
+The queue records review checkpoints. Codex reviews PRs, resolves conflicts, and assesses feedback in separate interactive tmux windows.
 
 ## Open the queue
 
@@ -19,22 +19,34 @@ Discovery includes previously reviewed open PRs even without a current review re
 These entries are candidates for inspection, not automatic review obligations.
 Authored PRs that await others stay in the overview, available with `a`.
 
+For your open PRs, the selected row shows pending review requests and feedback on the current head.
+`Request review` appears when GitHub requires a review and there is no pending request or follow-up candidate.
+`Consider re-requesting @reviewer` appears when the PR head changed after that person's review.
+Check that you addressed the feedback before you request another review.
+Both reminders stay visible when the row is unselected.
+Press `<CR>` or `<C-b>` to open the PR and send a request.
+Press `<C-r>` to refresh the queue after you send it.
+
 ## Choose the appropriate route
 
 | Key | Action |
 | --- | --- |
-| `o` | Open the PR in Octo for inspection, comments, or a manual review. |
-| `D` | Show the code comparison from the last local assessment or submitted review. |
-| `w` | Open the PR through `tsp-pr`, with the selected head as an explicit requirement. |
+| `<CR>` | Open the PR in Octo for inspection, comments, or a manual review. |
+| `D` | Show code changes and reviewer feedback since the last local assessment or submitted review. |
+| `<localleader>po` | Open Neovim in the existing PR session, or open the selected PR worktree. |
 | `R` | Review the PR with Codex and add findings to a pending review automatically. |
 | `F` | Rebase your PR and resolve conflicts with Codex. Finish with committed changes; approve or run the force push yourself. |
-| `b` | Open the PR in the browser for media or other context. |
+| `A` | Assess feedback on your PR and propose changes and replies with Codex. |
+| `<C-b>` | Open the PR in the browser for media or other context. |
 | `d` | Mark the displayed snapshot as checked locally. |
 | `s` | Defer the displayed snapshot until tomorrow. |
 | `u` | Remove the local checkpoint and deferral for the selected PR. |
 | `a` | Show or hide checked, deferred, and waiting entries. |
-| `r` | Collect a fresh snapshot from GitHub. |
+| `<C-r>` | Refresh the queue from GitHub. |
+| `<C-c>` | Close the queue or its preview. |
 | `?` | Show the complete key list. |
+
+The local leader is a comma, so press `,po` to open the worktree.
 
 For a quick review, use Octo directly and return with `<leader>pp`.
 For an approval-only decision, inspect the relevant context and use Octo's normal review submission flow.
@@ -51,34 +63,45 @@ If a finding has no valid diff anchor, Codex can add it to the pending review bo
 Codex verifies that the review remains pending and reports any findings it could not add.
 
 Press `F` for conflicts in your own open PR.
-Codex starts in a separate tmux window and rebases the PR onto the current base branch.
+Codex starts alongside Neovim in a dedicated PR session and rebases the PR onto the current base branch.
 This action authorizes local conflict resolutions, tests, and commits.
 Codex must preserve the intent of both changes and ask you about unclear product decisions.
 On success, the rebase is complete and all intended changes are committed.
 The worktree must be clean, with no staged changes or unfinished Git operation.
 Codex shows the commits, resolution diff, test results, and exact push command for inspection.
+Press `<localleader>po` to inspect the rebased commits in Neovim.
 The command targets the PR source repository and branch, including forks.
 It uses an explicit `--force-with-lease=refs/heads/<source-branch>:<recorded-remote-SHA>` lease.
 Codex stops before pushing. Approve that push in the session or run the displayed command yourself.
 If tests fail or a decision blocks progress, Codex must report the blocker instead of claiming success.
 
-Both actions require Neovim inside tmux and the `codex` executable.
-The queue stays open in its original window. Codex opens in the same tmux session.
-Each PR gets a window named `codex-<owner>-<repo>-<number>`.
+Press `A` to start `pr-respond` for your own open PR.
+Codex runs alongside Neovim in a dedicated tmux session for the PR worktree.
+Codex assesses reviewer feedback and proposes numbered changes and replies.
+Codex asks for approval before it makes local changes and commits.
+Codex asks for separate approval before it pushes commits or posts replies.
+At final approval, press `<localleader>po` to open Neovim in the worktree.
+Use the Diffview command from Codex to inspect the local commits.
+Press `A` again to return to the Codex window.
+The Neovim window remains available through `<localleader>po` after Codex exits.
+
+These actions require Neovim inside tmux and the `codex` executable.
+For `R`, Codex opens in the current tmux session. Focus stays on the queue for all three actions.
+Codex window names show the PR and the task.
 The initial prompt starts the task automatically. You can follow progress and reply in that window.
 When a review starts, Neovim shows its PR number and tmux labels the window `[reviewing]`.
 When the review turn ends, tmux shows a message and labels the window `[done]`. Open that window for the result.
-A repeated shortcut returns to the existing Codex window for that PR instead of starting another task.
+A repeated shortcut returns to the window for that PR and task.
 This also works after a Neovim restart and preserves the conversation and local worktree changes.
 After Codex exits or its window closes, a shortcut prepares a new session through the usual worktree checks.
 Use `Alt+<window number>` to return to the Neovim window or select another tmux window.
 Codex continues while you use Neovim and does not depend on Neovim remaining open.
-Use `w` to open the project through tmux without starting Codex.
+If there is no dedicated PR session, press `<localleader>po` to open the project through tmux.
 The old `c`, `C`, `m`, and `M` queue actions and saved conflict reports are removed.
 Existing report files remain on disk but the queue does not read them.
 
 The shortcut fetches the current PR head through the base repository, including PRs from forks.
-If a clean checkout is behind, `w` fast-forwards it before opening the tmux session.
+If there is no dedicated PR session and the clean checkout is behind, `<localleader>po` fast-forwards it before opening the tmux session.
 If the remote head differs from the selected snapshot, refresh the queue before opening the worktree.
 If an update needs local changes removed or history rewritten, the shortcut stops and explains the blocker.
 It also stops for unfinished Git operations and ignored files that the update would overwrite.
@@ -108,6 +131,8 @@ Deferral alone does not advance the assessment baseline.
 
 The queue collects metadata first and reports searches that exceed GitHub's 1,000-result limit.
 It inspects the latest 20 reviews per PR. It labels missing review baselines when earlier history exists.
+For authored PRs, the queue reads up to 30 entries from each reviewer status list.
+If the lists are incomplete, the selected row shows that limit and displays known pending requests.
 Request history and recent metadata do not replace a complete conversation assessment for selected work.
 The queue currently uses all accessible repositories for the selected account and host.
 

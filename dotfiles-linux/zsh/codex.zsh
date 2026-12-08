@@ -9,7 +9,7 @@ codex() {
 
     # An explicit home takes precedence over automatic account selection.
     if [[ -n ${CODEX_HOME:-} ]]; then
-        command codex "$@"
+        _codex_launch "$@"
         return $?
     fi
 
@@ -45,5 +45,13 @@ codex() {
     if [[ $project_directory == "$personal_root" || $project_directory == "$personal_root"/* ]]; then
         selected_home="$HOME/.codex-personal"
     fi
-    CODEX_HOME="$selected_home" command codex "$@"
+    CODEX_HOME="$selected_home" _codex_launch "$@"
+}
+
+_codex_launch() {
+    if (( $# == 0 )) && [[ -t 0 && -t 1 ]]; then
+        "$HOME/dotfiles-linux/bin/codex-ticket-session"
+    else
+        command codex "$@"
+    fi
 }
