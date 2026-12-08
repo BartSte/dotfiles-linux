@@ -103,6 +103,7 @@ dotc() {
     # Cannot be linked as it is being replaced by Lazy instead of altered.
     cp -u "$HOME/.config/nvim/lazy-lock.json" "$HOME/dotfiles/nvim/lazy-lock.json" || return
 
+    base add -u -- ':(top,glob).*' || return
     _dot_commit_repo 'Base:' base bases "$HOME/dotfiles" "$message" || return
 
     /usr/bin/find "$HOME/dotfiles-linux" -type f \
