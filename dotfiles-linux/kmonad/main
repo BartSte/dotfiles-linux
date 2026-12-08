@@ -13,6 +13,11 @@ if (( $# > 1 )); then
     exit 1
 fi
 
+if [[ ${CI:-} == true || ${GITHUB_ACTIONS:-} == true ]]; then
+    printf '%s\n' 'KMonad: private keyboard configuration is skipped in CI.'
+    exit 0
+fi
+
 if [[ $(uname -r) == *[Mm]icrosoft* ]] && [[ $install_only == false ]]; then
     printf '%s\n' 'Running in WSL; skipping KMonad service setup. Use --install-only to install the configuration.'
     exit 0
