@@ -14,6 +14,7 @@ The daily queue shows direct requests, team requests, review follow-ups, and the
 Secondary details appear below the selected PR as the cursor moves.
 Selected details include the author, target branch, CI result, and available review decision.
 Missing CI metadata appears as `CI not reported`.
+The pencil icon marks a draft. The ✓ icon shows approval or the approval count, such as `✓ 1/2`.
 Unresolved decisions and failures remain visible without selection.
 Discovery includes previously reviewed open PRs even without a current review request.
 These entries are candidates for inspection, not automatic review obligations.
@@ -37,6 +38,8 @@ Press `<C-r>` to refresh the queue after you send it.
 | `R` | Review the PR with Codex and add findings to a pending review automatically. |
 | `F` | Rebase your PR and resolve conflicts with Codex. Finish with committed changes; approve or run the force push yourself. |
 | `A` | Assess feedback on your PR and propose changes and replies with Codex. |
+| `m` | Merge the selected PR. |
+| `M` | Enable auto-merge for the selected PR. |
 | `<C-b>` | Open the PR in the browser for media or other context. |
 | `d` | Mark the displayed snapshot as checked locally. |
 | `s` | Defer the displayed snapshot until tomorrow. |
@@ -52,6 +55,11 @@ For a quick review, use Octo directly and return with `<leader>pp`.
 For an approval-only decision, inspect the relevant context and use Octo's normal review submission flow.
 The queue does not submit an approval automatically.
 After finishing the assessment, mark the snapshot checked with `d`.
+
+Both merge shortcuts ask for confirmation and use Octo's configured merge method.
+If the PR head changed, refresh the queue and inspect the new commit before retrying.
+If all requirements are met, `M` can merge the PR immediately.
+If the branch uses a merge queue, GitHub uses the queue's merge method.
 
 Press `R` to start an unattended Codex review in a separate tmux window.
 The shortcut prepares the selected PR worktree and starts Codex there with the PR URL and expected head.
@@ -97,7 +105,7 @@ After Codex exits or its window closes, a shortcut prepares a new session throug
 Use `Alt+<window number>` to return to the Neovim window or select another tmux window.
 Codex continues while you use Neovim and does not depend on Neovim remaining open.
 If there is no dedicated PR session, press `<localleader>po` to open the project through tmux.
-The old `c`, `C`, `m`, and `M` queue actions and saved conflict reports are removed.
+The old `c` and `C` queue actions and saved conflict reports are removed.
 Existing report files remain on disk but the queue does not read them.
 
 The shortcut fetches the current PR head through the base repository, including PRs from forks.
