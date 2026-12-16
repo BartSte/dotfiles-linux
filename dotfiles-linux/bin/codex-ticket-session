@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Open the Codex session for the Jira ticket in the current Git branch."""
+
+import fcntl
+import json
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+JIRA_KEY = re.compile(
+    r"(?<![A-Z0-9])[A-Z][A-Z0-9]+-[0-9]+(?![A-Z0-9])", re.I | re.ASCII
+)
+
+
+def main():
+    """Run the interactive client in the current checkout."""
+    branch = subprocess.run(
+        ["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    keys = jira_keys(branch.stdout)
+    if len(keys) == 1:
+        ticket = keys.pop()
+        try:
+            session_id = select_session(ticket)
+        except (OSError, RpcError, ValueError, KeyError) as error:
+            print(
+                f"Codex could not open the session for {ticket}: {error}",
+                file=sys.stderr,
+            )
+            print("Opening a regular Codex session.", file=sys.stderr)
+        else:
+            args = ["codex", "resume", session_id, "--cd", os.getcwd()]
+            os.execvp("codex", args)
+    os.execvp("codex", ["codex"])
+
+
+def select_session(ticket):
+    """Find a saved chat, or create one with the ticket as its title."""
+    codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    pending_dir = codex_home / "jira-sessions"
+    pending_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    pending_path = pending_dir / ticket
+
+    # Codex can resume named empty chats by ID, but omits them from thread/list.
+    # Keep their IDs until the chats appear in the session list.
+    with (pending_dir / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with subprocess.Popen(
+            ["codex", "app-server", "--stdio"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        ) as process:
+            try:
+                server = AppServer(process)
+                return find_or_create_session(server, ticket, pending_path)
+            finally:
+                process.stdin.close()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+
+def find_or_create_session(server, ticket, pending_path):
+    """Use Codex metadata to find the newest matching interactive chat."""
+    thread = find_session(server, ticket)
+    if thread:
+        pending_path.unlink(missing_ok=True)
+    else:
+        thread = read_empty_session(server, ticket, pending_path)
+    if not thread:
+        thread = server.request("thread/start", {"cwd": os.getcwd()})["thread"]
+        pending_path.write_text(thread["id"], encoding="ascii")
+
+    session_id = thread["id"]
+    title = thread.get("name") or ""
+    if title_key(title) != ticket:
+        name = f"{ticket} — {title}" if title else ticket
+        server.request(
+            "thread/name/set", {"threadId": session_id, "name": name}
+        )
+    return session_id
+
+
+def find_session(server, ticket):
+    """Search active chats from newest to oldest across repositories."""
+    params = {"sortKey": "updated_at", "modelProviders": [], "limit": 100}
+    while True:
+        page = server.request("thread/list", params)
+        for thread in page["data"]:
+            key = title_key(thread.get("name") or "")
+            branch = (thread.get("gitInfo") or {}).get("branch") or ""
+            if key == ticket or (key is None and jira_keys(branch) == {ticket}):
+                return thread
+        cursor = page.get("nextCursor")
+        if not cursor:
+            return None
+        params["cursor"] = cursor
+
+
+def read_empty_session(server, ticket, pending_path):
+    """Recover a named chat if it has no turns and still exists."""
+    try:
+        session_id = uuid.UUID(pending_path.read_text(encoding="ascii").strip())
+        params = {"threadId": str(session_id), "includeTurns": False}
+        thread = server.request("thread/read", params)["thread"]
+    except (FileNotFoundError, ValueError, RpcError):
+        return None
+    rollout = Path(thread.get("path") or "")
+    if "archived_sessions" not in rollout.parts and thread.get("name") in (
+        None,
+        ticket,
+    ):
+        return thread
+    return None
+
+
+def jira_keys(text):
+    """Return unique Jira keys in mixed-case branch names."""
+    return {match.group().upper() for match in JIRA_KEY.finditer(text)}
+
+
+def title_key(title):
+    """Return a Jira key at the start of a session title."""
+    match = JIRA_KEY.match(title)
+    return match.group().upper() if match else None
+
+
+class RpcError(Exception):
+    """The Codex app server rejected a request or disconnected."""
+
+
+class AppServer:
+    """Use Codex's JSON-RPC protocol over the child's standard streams."""
+
+    def __init__(self, process):
+        """Connect to a running stdio app server."""
+        self.input = process.stdin
+        self.output_fd = process.stdout.fileno()
+        self.buffer = b""
+        self.request_id = 0
+        self.deadline = time.monotonic() + 10
+        client = {"name": "codex-ticket-session", "version": "1"}
+        self.request("initialize", {"clientInfo": client})
+        self.send({"method": "initialized"})
+
+    def request(self, method, params):
+        """Send a request and skip notifications until its response arrives."""
+        self.request_id += 1
+        self.send({"id": self.request_id, "method": method, "params": params})
+        while True:
+            line, newline, remainder = self.buffer.partition(b"\n")
+            if newline:
+                self.buffer = remainder
+                message = json.loads(line)
+                if message.get("id") != self.request_id:
+                    continue
+                if "error" in message:
+                    code = message["error"]["code"]
+                    raise RpcError(f"{method} returned error {code}")
+                return message["result"]
+            remaining = max(self.deadline - time.monotonic(), 0)
+            if not select.select([self.output_fd], [], [], remaining)[0]:
+                raise RpcError(f"{method} timed out")
+            chunk = os.read(self.output_fd, 65536)
+            if not chunk:
+                raise RpcError(f"the app server closed during {method}")
+            self.buffer += chunk
+
+    def send(self, message):
+        """Write one JSON-RPC message."""
+        self.input.write(json.dumps(message).encode() + b"\n")
+        self.input.flush()
+
+
+if __name__ == "__main__":
+    main()

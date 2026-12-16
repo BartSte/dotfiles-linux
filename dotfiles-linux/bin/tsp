@@ -4,9 +4,14 @@ set -euo pipefail
 layout_hook='/home/barts/dotfiles-linux/bin/tmux-project-layout "$name" "$directory"'
 tmux_session_args=()
 extra_hooks=()
+prepare_only=false
 
 while (($#)); do
     case "$1" in
+        --prepare-only)
+            prepare_only=true
+            shift
+            ;;
         --hook)
             if [[ $# -lt 2 ]]; then
                 printf 'tsp: --hook requires an argument\n' >&2
@@ -25,6 +30,11 @@ while (($#)); do
             ;;
     esac
 done
+
+if $prepare_only && [[ ${#tmux_session_args[@]} -ne 1 || ! -d "${tmux_session_args[0]}" ]]; then
+    printf 'Usage: tsp --prepare-only DIRECTORY\n' >&2
+    exit 2
+fi
 
 if ((${#tmux_session_args[@]} == 0)); then
     selected_directory=$(/home/barts/dotfiles-linux/bin/tsp-picker) || exit 0
@@ -46,6 +56,7 @@ else
     combined_hook="$layout_hook"
 fi
 
+session_name=
 # Nested PR worktrees need the project name to distinguish identical PR numbers.
 if ((${#tmux_session_args[@]} == 1)) && [[ -f "${tmux_session_args[0]}/.git" ]]; then
     directory=$(realpath "${tmux_session_args[0]}")
@@ -54,22 +65,36 @@ if ((${#tmux_session_args[@]} == 1)) && [[ -f "${tmux_session_args[0]}/.git" ]];
     main_directory=$(git -C "$directory" worktree list --porcelain | sed -n '1s/^worktree //p')
     if [[ "${worktree_root##*/}" == worktrees &&
         "${project_directory##*/}" == "${main_directory##*/}" ]]; then
-        name=$(printf '%s--%s' "${project_directory##*/}" "${directory##*/}" | tr . _)
-        if tmux has-session -t "=$name" 2>/dev/null; then
-            session_path=$(tmux display-message -p -t "=$name:" '#{session_path}')
-            if [[ "$(realpath -m "$session_path")" != "$directory" ]]; then
-                printf 'tsp: tmux session %s already points to %s\n' "$name" "$session_path" >&2
-                exit 1
-            fi
-        else
-            tmux new-session -d -s "$name" -c "$directory"
-            env name="$name" directory="$directory" bash -c "$combined_hook"
-        fi
-        if [[ -n "${TMUX:-}" ]]; then
-            exec tmux switch-client -t "=$name"
-        fi
-        exec tmux attach-session -t "=$name"
+        session_name=$(printf '%s--%s' "${project_directory##*/}" "${directory##*/}" | tr . _)
     fi
+fi
+
+if $prepare_only && [[ -z "$session_name" ]]; then
+    directory=$(realpath "${tmux_session_args[0]}")
+    session_name=$(basename "$directory" | tr . _)
+fi
+
+if [[ -n "$session_name" ]]; then
+    if tmux has-session -t "=$session_name" 2>/dev/null; then
+        session_path=$(tmux display-message -p -t "=$session_name:" '#{session_path}')
+        if [[ "$(realpath -m "$session_path")" != "$directory" ]]; then
+            printf 'tsp: tmux session %s already points to %s\n' "$session_name" "$session_path" >&2
+            exit 1
+        fi
+    else
+        tmux new-session -d -s "$session_name" -c "$directory"
+        if ! $prepare_only; then
+            env name="$session_name" directory="$directory" bash -c "$combined_hook"
+        fi
+    fi
+    if $prepare_only; then
+        env name="$session_name" directory="$directory" TMUX_PROJECT_LAYOUT_SKIP_CODEX=1 bash -c "$combined_hook" >&2
+        exec tmux display-message -p -t "=$session_name:" '#{session_id}'
+    fi
+    if [[ -n "${TMUX:-}" ]]; then
+        exec tmux switch-client -t "=$session_name"
+    fi
+    exec tmux attach-session -t "=$session_name"
 fi
 
 exec tmux-session "${tmux_session_args[@]}" --hook "$combined_hook"

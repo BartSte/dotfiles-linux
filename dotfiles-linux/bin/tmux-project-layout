@@ -85,7 +85,7 @@ if ! window_exists shell; then
     create_shell_window shell >/dev/null
 fi
 
-if ! window_exists codex; then
+if [[ "${TMUX_PROJECT_LAYOUT_SKIP_CODEX:-}" != 1 ]] && ! window_exists codex; then
     codex_window_id=$(create_shell_window codex)
     send_command "$codex_window_id" codex
 fi
