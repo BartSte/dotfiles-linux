@@ -1,7 +1,8 @@
 # Daily terminal workflow
 
 Use Bart's existing Neovim, Octo, tmux, and worktree tools for the daily pass.
-The queue records review checkpoints. Codex reviews PRs, resolves conflicts, and assesses feedback in separate interactive tmux windows.
+The queue records deferrals and reads saved review checkpoints.
+Codex reviews PRs, resolves conflicts, and assesses feedback in separate interactive tmux windows.
 
 ## Open the queue
 
@@ -10,15 +11,21 @@ The former combined picker remains available through `<leader>pi`. The other PR 
 The configuration lives under `/home/barts/dotfiles/nvim/lua/helpers/pr_attention.lua`.
 Discovery reuses `helpers/pr_inbox.lua` and the account-aware `gh` wrapper from Bart's dotfiles.
 
-The daily queue shows direct requests, team requests, review follow-ups, and then Bart's authored PRs.
+The daily queue uses the default GitHub inbox order.
+It shows direct review requests, team review requests, drafts, PRs waiting for review or checks, PRs that need action, PRs ready to merge, and PRs in the merge queue.
 Secondary details appear below the selected PR as the cursor moves.
-Selected details include the author, target branch, CI result, and available review decision.
+Selected details show the review decision and CI result first.
+They also show the author, target branch, full activity time, and diff size.
 Missing CI metadata appears as `CI not reported`.
-The pencil icon marks a draft. The ✓ icon shows approval or the approval count, such as `✓ 1/2`.
+The pencil icon marks a draft. The approval column shows `○ 0/2`, `◐ 1/2`, or `✓ 2/2`.
+A `+` after the count means that the total is unknown. Select the PR to see the reason.
+If GitHub reports approval without a count, the column shows `✓`.
+Each group heading shows its current sort order.
 Unresolved decisions and failures remain visible without selection.
-Discovery includes previously reviewed open PRs even without a current review request.
-These entries are candidates for inspection, not automatic review obligations.
-Authored PRs that await others stay in the overview, available with `a`.
+Press `F` to show Review follow-ups below the inbox sections. The section starts hidden.
+It shows previously reviewed PRs with a changed head or a comment from someone else since your last review or local checkpoint.
+Active review requests take priority. Use `<leader>pi` to find previously reviewed PRs without recent changes.
+Press `a` to show checked and deferred inbox entries.
 
 For your open PRs, the selected row shows pending review requests and feedback on the current head.
 `Request review` appears when GitHub requires a review and there is no pending request or follow-up candidate.
@@ -33,28 +40,30 @@ Press `<C-r>` to refresh the queue after you send it.
 | Key | Action |
 | --- | --- |
 | `<CR>` | Open the PR in Octo for inspection, comments, or a manual review. |
-| `D` | Show code changes and reviewer feedback since the last local assessment or submitted review. |
 | `<localleader>po` | Open Neovim in the existing PR session, or open the selected PR worktree. |
 | `R` | Review the PR with Codex and add findings to a pending review automatically. |
-| `F` | Rebase your PR and resolve conflicts with Codex. Finish with committed changes; approve or run the force push yourself. |
+| `C` | Rebase your PR and resolve conflicts with Codex. Finish with committed changes, then approve or run the force push yourself. |
 | `A` | Assess feedback on your PR and propose changes and replies with Codex. |
 | `m` | Merge the selected PR. |
 | `M` | Enable auto-merge for the selected PR. |
 | `<C-b>` | Open the PR in the browser for media or other context. |
-| `d` | Mark the displayed snapshot as checked locally. |
 | `s` | Defer the displayed snapshot until tomorrow. |
 | `u` | Remove the local checkpoint and deferral for the selected PR. |
-| `a` | Show or hide checked, deferred, and waiting entries. |
+| `a` | Show or hide checked and deferred entries. |
+| `F` | Show or hide review follow-ups. |
+| `S` | Sort the group under the cursor. |
 | `<C-r>` | Refresh the queue from GitHub. |
 | `<C-c>` | Close the queue or its preview. |
 | `?` | Show the complete key list. |
 
 The local leader is a comma, so press `,po` to open the worktree.
 
+Press `S` on a group heading or PR row. Choose repository, activity date, or diff size.
+The sort order applies to that group for the current Neovim session.
+
 For a quick review, use Octo directly and return with `<leader>pp`.
 For an approval-only decision, inspect the relevant context and use Octo's normal review submission flow.
 The queue does not submit an approval automatically.
-After finishing the assessment, mark the snapshot checked with `d`.
 
 Both merge shortcuts ask for confirmation and use Octo's configured merge method.
 If the PR head changed, refresh the queue and inspect the new commit before retrying.
@@ -70,7 +79,7 @@ Codex adds actionable findings inline on valid lines in the current PR diff.
 If a finding has no valid diff anchor, Codex can add it to the pending review body if it can preserve existing text.
 Codex verifies that the review remains pending and reports any findings it could not add.
 
-Press `F` for conflicts in your own open PR.
+Press `C` for conflicts in your own open PR.
 Codex starts alongside Neovim in a dedicated PR session and rebases the PR onto the current base branch.
 This action authorizes local conflict resolutions, tests, and commits.
 Codex must preserve the intent of both changes and ask you about unclear product decisions.
@@ -105,8 +114,6 @@ After Codex exits or its window closes, a shortcut prepares a new session throug
 Use `Alt+<window number>` to return to the Neovim window or select another tmux window.
 Codex continues while you use Neovim and does not depend on Neovim remaining open.
 If there is no dedicated PR session, press `<localleader>po` to open the project through tmux.
-The old `c` and `C` queue actions and saved conflict reports are removed.
-Existing report files remain on disk but the queue does not read them.
 
 The shortcut fetches the current PR head through the base repository, including PRs from forks.
 If there is no dedicated PR session and the clean checkout is behind, `<localleader>po` fast-forwards it before opening the tmux session.
@@ -139,12 +146,12 @@ Deferral alone does not advance the assessment baseline.
 
 The queue collects metadata first and reports searches that exceed GitHub's 1,000-result limit.
 It inspects the latest 20 reviews per PR. It labels missing review baselines when earlier history exists.
+For follow-ups, it checks the latest 10 PR conversation comments and recent comment-only reviews.
 For authored PRs, the queue reads up to 30 entries from each reviewer status list.
 If the lists are incomplete, the selected row shows that limit and displays known pending requests.
 Request history and recent metadata do not replace a complete conversation assessment for selected work.
 The queue currently uses all accessible repositories for the selected account and host.
 
-The comparison uses GitHub's commit comparison API. Missing patches and the 300-file limit remain visible.
 After a force push or divergent history, inspect both snapshots in the worktree and the complete PR in Octo.
 A comparison alone cannot establish that an earlier concern is resolved.
 The worktree shortcut currently supports github.com. Other hosts retain Octo and browser inspection.

@@ -13,7 +13,16 @@ cat > "$test_directory/bin/tmux" <<'SH'
 set -euo pipefail
 printf '%s\n' "$*" >> "$TEST_TMUX_LOG"
 case "$1" in
-    has-session) [[ -f "$TEST_SESSION_DIRECTORY/${3#=}" ]] ;;
+    has-session)
+        if [[ $3 == =* ]]; then
+            [[ -f "$TEST_SESSION_DIRECTORY/${3#=}" ]]
+        else
+            for session_file in "$TEST_SESSION_DIRECTORY/$3"*; do
+                [[ ! -f "$session_file" ]] || exit 0
+            done
+            exit 1
+        fi
+        ;;
     display-message)
         # display-message expects a pane target. A trailing colon selects
         # the active window in an exact session match.
@@ -65,6 +74,17 @@ for project_name in 'project one' 'project.two'; do
             exit 1
         fi
     done
+
+    # A linked worktree with the same session-name prefix is already open.
+    printf '%s\n' "$worktree" > "$TEST_SESSION_DIRECTORY/$session_name"
+    main_session_name="${project_name//./_}"
+    "$repo_root/bin/tsp" "$project"
+    [[ $(cat "$TEST_SESSION_DIRECTORY/$main_session_name") == "$project" ]]
+    [[ $(tail -n 1 "$TEST_TMUX_LOG") == "switch-client -t =$main_session_name" ]]
+    [[ $(cat "$TEST_SESSION_DIRECTORY/$session_name") == "$worktree" ]]
+
+    "$repo_root/bin/tsp" "$project" --hook 'exit 99'
+    [[ $(tail -n 1 "$TEST_TMUX_LOG") == "switch-client -t =$main_session_name" ]]
 done
 
 if "$repo_root/bin/tsp" --prepare-only > /dev/null 2>&1 ||
@@ -73,4 +93,4 @@ if "$repo_root/bin/tsp" --prepare-only > /dev/null 2>&1 ||
     exit 1
 fi
 
-printf 'PASS: project-specific PR sessions, reuse, attach, and conflicting paths\n'
+printf 'PASS: separate main and worktree sessions, reuse, attach, and conflicting paths\n'

@@ -41,13 +41,7 @@ Draft one ticket per distinct, actionable candidate. Each draft must include:
 - Reproduction or investigation steps that a human or agent can use.
 - A clear uncertainty section and a suggested first action.
 
-Start every description with an information panel. The `twg jira workitem create` HTML format accepts `<div data-type="panel-info"><p>...</p></div>`. It converts this HTML to a Jira information panel. Do not use `class="panel"` or `data-panel-type="info"`. The CLI rejects those attributes. The panel must state that Azure Application Insights data and an AI system generated the ticket draft.
-
-End every externally visible description with this line:
-
-```text
-_Posted by Codex (AI) for Bart._
-```
+Start every description with an information panel. The `twg jira workitem create` HTML format accepts `<div data-type="panel-info"><p>...</p></div>`. It converts this HTML to a Jira information panel. Do not use `class="panel"` or `data-panel-type="info"`. The CLI rejects those attributes. The panel must state that the ticket is based on Azure Application Insights data.
 
 ## Review gate
 

@@ -69,7 +69,7 @@ if ((${#tmux_session_args[@]} == 1)) && [[ -f "${tmux_session_args[0]}/.git" ]];
     fi
 fi
 
-if $prepare_only && [[ -z "$session_name" ]]; then
+if [[ -z "$session_name" && ${#tmux_session_args[@]} -eq 1 && -d "${tmux_session_args[0]}" ]]; then
     directory=$(realpath "${tmux_session_args[0]}")
     session_name=$(basename "$directory" | tr . _)
 fi
