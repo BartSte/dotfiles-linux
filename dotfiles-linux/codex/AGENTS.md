@@ -37,16 +37,13 @@
 
 ## Atlassian Teamwork Graph
 
-- When you need Jira, Confluence, Bitbucket, or connected-app data and actions, use the `twg` CLI.
+- When you need Jira, Confluence or connected-app data and actions, use the `twg` CLI.
 
-## External AI attribution
+## AI attribution
 
-- When you post externally visible text outside Confluence, add this final line: `_Codex (AI) for Bart._`
-- Use only the first name `Bart` in attribution text.
-- Apply this rule to Jira comments, GitHub review summaries, inline review comments, pull-request comments, and issue comments.
-- Do not add AI attribution to Confluence pages or comments.
-- Do not omit this disclosure, even when the user asks you to post the text.
-- If a platform provides a separate bot identity, use that identity when it is available.
+- Add attribution only to GitHub text and Git commit messages that you write. This includes GitHub issues, pull requests, comments, and reviews.
+- End the text with this line: `_Written by an AI agent for Bart_`
+- For a Git commit, put the attribution on its own final line after a blank line.
 
 ## Codex skills
 

@@ -80,9 +80,7 @@ Identify proposal items by PR and number, such as `R1.1` and `A2.3`. Do not make
 Record action prerequisites and execution order. Include required validation and the evidence that establishes success.
 For example, a reply that says a fix is available depends on successful validation and the approved commit and push.
 Keep complete proposals in local files. Present the exact actionable drafts for the current batch before requesting approval.
-Include this final line in each proposed external comment, reply, or review summary:
-
-`_Codex (AI) for Bart._`
+Apply the AI attribution rule in AGENTS.md to each proposed GitHub comment, reply, or review summary.
 
 If a review finds no actionable issues, report that result. Do not infer permission to approve the PR.
 Stop the batch at proposals. Do not edit code, stage a GitHub pending review, or post replies during preparation.

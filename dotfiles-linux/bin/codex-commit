@@ -27,8 +27,28 @@ if (( staged_status > 1 )); then
     exit "$staged_status"
 fi
 
+if ! command -v jq >/dev/null 2>&1; then
+    printf '%s\n' 'codex-commit: jq executable not found on PATH' >&2
+    exit 127
+fi
+
+if ! luna_model=$(
+    set -o pipefail
+    codex debug models | jq -er '
+        [.models[]
+         | select(.visibility == "list")
+         | .slug
+         | capture("^gpt-(?<version>[0-9]+([.][0-9]+)*)-luna$") as $model
+         | {slug: ., version: ($model.version | split(".") | map(tonumber))}]
+        | max_by(.version).slug
+    '
+); then
+    printf '%s\n' 'codex-commit: could not find a Luna model in the Codex catalog' >&2
+    exit 1
+fi
+
 exec codex exec \
     --ephemeral \
-    --model gpt-6-luna \
+    --model "$luna_model" \
     --config model_reasoning_effort=low \
     '$commit Commit the complete set of currently staged changes using git. Split it into multiple focused commits when it contains independently reversible logical changes. Include every initially staged change, include no initially unstaged or untracked content, and do not push.'
